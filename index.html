@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Burger Bookshelf">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FDF9F0">
+<title>Burger Bookshelf — 我的書櫃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+TC:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper-top:#FDF9F0;
+    --paper-bottom:#FFFFFF;
+    --paper-soft:#F7F2E6;
+    --ink:#2E2B27;
+    --ink-soft:#9A9184;
+    --ink-faint:#C9C0AF;
+    --line:#E7E0D2;
+    --line-soft:#F0EBE0;
+    --moss:#57654C;
+    --moss-deep:#404A38;
+    --heart:#A9695D;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    overscroll-behavior:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  body{
+    min-height:100dvh;
+    background:linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bottom) 65%);
+    display:flex; flex-direction:column;
+  }
+  .serif-en{ font-family:'Cormorant Garamond', serif; }
+  .serif-zh{ font-family:'Noto Serif TC', serif; }
+
+  .app{ flex:1; display:flex; flex-direction:column; min-height:100dvh; position:relative; }
+
+  /* ===== Top status bar ===== */
+  .topbar{
+    padding-top:calc(var(--safe-top) + 16px);
+    padding-bottom:6px;
+    padding-left:20px; padding-right:20px;
+    display:flex; align-items:center; justify-content:space-between;
+    flex:0 0 auto;
+  }
+  .topbar-fav-btn{
+    width:74px; flex:0 0 auto;
+    background:none; border:none; cursor:pointer;
+    font-size:19px; color:var(--ink-soft); line-height:1;
+    display:flex; align-items:center; justify-content:flex-start;
+    padding:8px 0 8px 6px;
+    transition:color .2s ease, transform .15s ease;
+  }
+  .topbar-fav-btn:active{ transform:scale(0.9); color:var(--heart); }
+  .topbar-title{
+    flex:1; text-align:center;
+    font-size:12px; letter-spacing:2.5px; color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .readinglist-btn{
+    background:none; border:1px solid var(--line);
+    border-radius:20px;
+    padding:8px 13px;
+    display:flex; align-items:center; gap:6px;
+    color:var(--ink-soft);
+    font-size:10.5px; letter-spacing:1.5px;
+    cursor:pointer;
+    transition:border-color .2s ease, color .2s ease;
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .readinglist-btn:active{ border-color:var(--moss); color:var(--moss-deep); }
+  .readinglist-btn svg{ width:13px; height:13px; }
+
+  /* ===== Header block ===== */
+  .header-block{
+    padding:14px 26px 6px;
+    flex:0 0 auto;
+  }
+  .heading-main{
+    font-size:29px; font-weight:500; letter-spacing:1px; margin:0 0 6px;
+  }
+  .heading-sub{
+    font-size:12px; color:var(--ink-soft); letter-spacing:0.3px; margin:0;
+    font-style:italic;
+  }
+
+  /* ===== Content area ===== */
+  .content-area{
+    flex:1 1 auto;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+
+  /* --- Empty state --- */
+  .empty-state{
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    padding:0 40px;
+  }
+  .empty-line{
+    font-family:'Noto Serif TC',serif;
+    font-size:14.5px; color:var(--ink-faint);
+    line-height:1.9; margin:0;
+    letter-spacing:0.5px;
+  }
+  .empty-cta{
+    margin-top:22px;
+    background:none; border:none;
+    font-family:'Noto Serif TC',serif;
+    font-size:14px; color:var(--ink-soft);
+    text-decoration:underline;
+    text-underline-offset:6px;
+    text-decoration-color:var(--ink-faint);
+    cursor:pointer;
+    letter-spacing:1px;
+    padding:6px 4px;
+  }
+
+  /* --- Shelf pager (3 x 3) --- */
+  .pager{
+    flex:1 1 auto;
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .pager::-webkit-scrollbar{ display:none; }
+
+  .shelf-page{
+    flex:0 0 100%;
+    scroll-snap-align:start;
+    padding:6px 22px 8px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:8px;
+  }
+  .row-block{ display:flex; flex-direction:column; }
+  .row-label{
+    font-family:'Noto Serif TC',serif;
+    font-size:11px; letter-spacing:2px; color:var(--ink-soft);
+    padding:0 2px 6px;
+    min-height:15px;
+  }
+  .row-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:14px;
+  }
+
+  .book-slot{
+    position:relative;
+    aspect-ratio:3/4.3;
+    border-radius:4px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .book-slot:active{ transform:scale(0.95); opacity:0.85; }
+
+  .book-slot.empty{
+    border:1px dashed var(--ink-faint);
+    background:rgba(255,255,255,0.3);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .book-slot.empty .plus{
+    font-size:16px; font-weight:300; color:var(--ink-faint);
+    line-height:1;
+  }
+  .book-slot.filled{
+    box-shadow:0 3px 9px rgba(46,43,39,0.18);
+  }
+  .book-slot.filled img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .dots{
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    gap:6px;
+    padding:6px 0 14px;
+  }
+  .dot{
+    width:5px; height:5px; border-radius:3px;
+    background:var(--line);
+    transition:width .25s ease, background .25s ease;
+  }
+  .dot.active{ width:15px; background:var(--moss); }
+
+  /* ===== FAB ===== */
+  .fab{
+    position:fixed;
+    right:22px;
+    bottom:calc(var(--safe-bottom) + 24px);
+    width:56px; height:56px; border-radius:50%;
+    background:var(--moss);
+    color:#F7F4EC;
+    border:none;
+    font-size:26px; font-weight:300;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 16px rgba(64,74,56,0.35);
+    cursor:pointer;
+    z-index:15;
+    transition:transform .15s ease, background .15s ease;
+    line-height:1;
+    padding-bottom:2px;
+  }
+  .fab:active{ transform:scale(0.92); background:var(--moss-deep); }
+
+  /* ===== Export excerpt picker page ===== */
+  .export-picker-page{
+    position:fixed; inset:0; background:var(--paper-top);
+    z-index:55; display:none; flex-direction:column;
+  }
+  .picker-top{
+    padding-top:calc(var(--safe-top) + 16px);
+    padding-bottom:12px; padding-left:22px; padding-right:18px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .picker-title{
+    font-family:'Noto Serif TC',serif; font-size:15px; letter-spacing:1px; color:var(--ink);
+  }
+  .picker-close{
+    background:none; border:none; font-size:18px; color:var(--ink-faint);
+    padding:4px 8px; cursor:pointer;
+  }
+  .picker-body{
+    flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:18px 22px;
+  }
+  .picker-hint{
+    font-size:11.5px; color:var(--ink-faint); letter-spacing:1px; margin:0 0 16px;
+  }
+  .picker-item{
+    display:flex; align-items:flex-start; gap:12px;
+    padding:14px 2px; border-bottom:1px solid var(--line-soft);
+  }
+  .picker-check{
+    width:20px; height:20px; border-radius:5px; border:1px solid var(--ink-faint);
+    flex:0 0 auto; margin-top:2px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:#F7F4EC; font-size:12px;
+  }
+  .picker-check.checked{ background:var(--moss); border-color:var(--moss); }
+  .picker-text{
+    flex:1; font-size:14px; line-height:1.7; color:var(--ink);
+    font-family:'Noto Serif TC',serif; white-space:pre-wrap;
+  }
+  .picker-footer{
+    padding:14px 22px calc(var(--safe-bottom) + 18px);
+    border-top:1px solid var(--line-soft);
+  }
+
+  /* ===== Modal shared (add/edit + to-read) ===== */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(46,43,39,0.32);
+    opacity:0; pointer-events:none; transition:opacity .28s ease;
+    z-index:50; backdrop-filter:blur(3px);
+  }
+  .modal-backdrop.open{ opacity:1; pointer-events:auto; }
+
+  .modal-sheet{
+    position:fixed; left:0; right:0; bottom:0;
+    max-height:90dvh;
+    background:var(--paper-top);
+    border-radius:22px 22px 0 0;
+    transform:translateY(100%);
+    transition:transform .34s cubic-bezier(.32,.72,0,1);
+    z-index:51;
+    display:flex; flex-direction:column;
+    box-shadow:0 -10px 34px rgba(46,43,39,0.14);
+  }
+  .modal-sheet.open{ transform:translateY(0); }
+  .sheet-handle{
+    width:34px; height:3px; border-radius:2px; background:var(--line);
+    margin:12px auto 2px;
+  }
+  .sheet-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 24px 16px;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .sheet-head h2{
+    font-family:'Noto Serif TC',serif; font-size:16.5px; font-weight:600; margin:0;
+    letter-spacing:1px;
+  }
+  .sheet-close{
+    background:none; border:none; font-size:18px; color:var(--ink-faint);
+    padding:4px 6px; cursor:pointer; font-weight:300;
+  }
+  .sheet-body{
+    padding:22px 24px calc(var(--safe-bottom) + 28px);
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .field{ margin-bottom:18px; }
+  .field label{
+    display:block; font-size:10.5px; color:var(--ink-soft); margin-bottom:7px; letter-spacing:2px;
+  }
+  .field input[type=text], .field input[type=date], .field textarea{
+    width:100%; border:none; border-bottom:1px solid var(--line);
+    padding:8px 2px; font-size:15px; font-family:'Noto Sans TC',sans-serif;
+    background:transparent; color:var(--ink);
+    border-radius:0;
+  }
+  .field textarea{ min-height:96px; resize:vertical; line-height:1.7; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .field input:focus, .field textarea:focus{ outline:none; border-color:var(--moss); }
+
+  .upload-box{
+    border:1px dashed var(--ink-faint); border-radius:6px;
+    height:230px; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; color:var(--ink-soft); overflow:hidden;
+    position:relative; background:var(--paper-soft);
+    margin-bottom:20px;
+  }
+  .upload-box img{ width:100%; height:100%; object-fit:contain; }
+  .upload-box .up-icon-only{ font-size:34px; font-weight:200; color:var(--ink-faint); line-height:1; }
+
+  /* ===== Star rating ===== */
+  .star-rating{ display:flex; gap:7px; }
+  .star-rating .star{
+    font-size:24px; color:var(--ink-faint); cursor:pointer;
+    transition:color .15s ease, transform .1s ease; line-height:1;
+  }
+  .star-rating .star.filled{ color:var(--moss); }
+  .star-rating.readonly .star{ cursor:default; }
+  .star-rating .star:active{ transform:scale(0.9); }
+
+  /* ===== Reading status & progress (fields inside add/edit modal) ===== */
+  .status-chips{ display:flex; gap:8px; flex-wrap:wrap; }
+  .status-chip{
+    background:none; border:1px solid var(--line); border-radius:16px;
+    padding:7px 14px; font-size:12px; letter-spacing:1px; color:var(--ink-soft);
+    cursor:pointer; font-family:'Noto Sans TC',sans-serif; transition:all .2s ease;
+  }
+  .status-chip.active{ background:var(--moss); border-color:var(--moss); color:#F7F4EC; }
+
+  .progress-mode-toggle{ display:flex; gap:8px; margin-bottom:12px; }
+  .mode-btn{
+    background:none; border:1px solid var(--line-soft); border-radius:12px;
+    padding:5px 12px; font-size:10.5px; letter-spacing:1px; color:var(--ink-faint);
+    cursor:pointer; font-family:'Noto Sans TC',sans-serif; transition:all .2s ease;
+  }
+  .mode-btn.active{ border-color:var(--moss); color:var(--moss-deep); }
+  .progress-input-row{ display:flex; align-items:center; gap:8px; }
+  .progress-input-row input[type=number]{
+    border:none; border-bottom:1px solid var(--line); background:transparent;
+    font-size:15px; padding:8px 2px; width:84px; color:var(--ink);
+    font-family:'Noto Sans TC',sans-serif; border-radius:0;
+  }
+  .progress-input-row input[type=number]:focus{ outline:none; border-color:var(--moss); }
+  .progress-unit, .progress-sep{ font-size:13px; color:var(--ink-soft); }
+
+  /* ---- Progress bar overlay on shelf book cover ---- */
+  .book-progress-overlay{
+    position:absolute; left:0; right:0; bottom:0;
+    padding:5px 6px 6px;
+    background:linear-gradient(0deg, rgba(46,43,39,0.6) 0%, rgba(46,43,39,0) 100%);
+    display:flex; align-items:center; gap:5px;
+    pointer-events:none;
+  }
+  .book-progress-track{
+    flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,0.38); overflow:hidden;
+  }
+  .book-progress-fill{ height:100%; background:#F7F4EC; border-radius:2px; }
+  .book-progress-pct{
+    font-size:8.5px; color:#F7F4EC; letter-spacing:0.3px; line-height:1;
+    font-family:'Noto Sans TC',sans-serif; flex:0 0 auto;
+  }
+
+  /* ---- Status / progress on detail page ---- */
+  .detail-status-row{ display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .detail-status-badge{
+    font-size:11px; letter-spacing:1.5px; padding:5px 13px; border-radius:14px;
+    border:1px solid var(--line); color:var(--ink-soft); white-space:nowrap;
+  }
+  .detail-status-badge.status-reading{ border-color:var(--moss); color:var(--moss-deep); }
+  .detail-status-badge.status-done{ border-color:var(--moss-deep); background:var(--moss-deep); color:#F7F4EC; }
+  .detail-status-badge.status-dropped{ color:var(--ink-faint); border-color:var(--ink-faint); }
+  .detail-progress-track{
+    width:110px; height:4px; border-radius:2px; background:var(--line-soft); overflow:hidden;
+  }
+  .detail-progress-fill{ height:100%; background:var(--moss); border-radius:2px; }
+  .detail-progress-pct{ font-size:11px; color:var(--ink-soft); letter-spacing:0.5px; }
+
+  /* ---- Completion toast ---- */
+  .complete-toast{
+    position:fixed; left:50%; bottom:calc(var(--safe-bottom) + 100px);
+    transform:translate(-50%, 12px);
+    background:var(--moss-deep); color:#F7F4EC;
+    padding:14px 26px; border-radius:24px;
+    font-family:'Noto Serif TC',serif; font-size:14px; letter-spacing:1.5px;
+    box-shadow:0 8px 22px rgba(46,43,39,0.32);
+    opacity:0; pointer-events:none; transition:opacity .32s ease, transform .32s ease;
+    z-index:80; white-space:nowrap;
+  }
+  .complete-toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  /* ---- To-read: start reading button ---- */
+  .toread-start{
+    background:none; border:1px solid var(--line); border-radius:14px;
+    padding:5px 10px; font-size:10.5px; color:var(--ink-soft); letter-spacing:0.5px;
+    cursor:pointer; flex:0 0 auto; white-space:nowrap;
+    font-family:'Noto Sans TC',sans-serif; transition:all .2s ease;
+  }
+  .toread-start:active{ border-color:var(--moss); color:var(--moss-deep); }
+
+  /* ---- Favorite (heart) toggle on detail page ---- */
+  .detail-top-actions{ display:flex; align-items:center; gap:6px; }
+  .heart-btn{
+    background:none; border:none; cursor:pointer;
+    font-size:21px; line-height:1; color:var(--ink-faint);
+    padding:5px 6px; transition:color .2s ease, transform .15s ease;
+  }
+  .heart-btn.active{ color:var(--heart); }
+  .heart-btn:active{ transform:scale(0.88); }
+
+  /* ---- Favorite badge on shelf book cover ---- */
+  .favorite-badge{
+    position:absolute; top:6px; right:6px;
+    width:19px; height:19px; border-radius:50%;
+    background:rgba(46,43,39,0.4);
+    display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; color:#F7F4EC; line-height:1;
+    pointer-events:none;
+  }
+
+  /* ---- Favorite Shelf full page (reuses .detail-page slide mechanics) ---- */
+  .detail-page.favorite-page{ z-index:38; }
+  .favorite-page .header-block{ flex:0 0 auto; }
+  .favorite-page .content-area{ flex:1 1 auto; min-height:0; }
+  .favorite-empty{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic; font-size:22px; letter-spacing:2px;
+    color:var(--ink-faint); text-align:center;
+  }
+
+  /* ===== Excerpts ===== */
+  .excerpt-item{ position:relative; margin-bottom:12px; }
+  .excerpt-item textarea{
+    width:100%; border:1px solid var(--line); border-radius:8px;
+    padding:10px 34px 10px 12px; font-size:14.5px; line-height:1.7;
+    font-family:'Noto Sans TC',sans-serif; background:#fff; color:var(--ink);
+    min-height:76px; resize:vertical;
+  }
+  .excerpt-item textarea:focus{ outline:none; border-color:var(--moss); }
+  .excerpt-remove{
+    position:absolute; top:8px; right:8px;
+    background:none; border:none; color:var(--ink-faint);
+    font-size:14px; cursor:pointer; padding:2px 4px;
+  }
+  .excerpt-add-btn{
+    background:none; border:1px dashed var(--ink-faint); border-radius:8px;
+    width:100%; padding:10px; font-size:12.5px; letter-spacing:1.5px;
+    color:var(--ink-soft); cursor:pointer; margin-bottom:10px;
+    font-family:'Noto Sans TC',sans-serif;
+  }
+  .detail-excerpt-block{
+    border-top:1px solid var(--line-soft);
+    padding:16px 2px; font-size:14.5px; line-height:1.95; color:var(--ink);
+    white-space:pre-wrap; font-family:'Noto Serif TC',serif;
+  }
+  .detail-excerpt-block:last-of-type{ border-bottom:1px solid var(--line-soft); margin-bottom:24px; }
+
+  /* ===== Action Note (collapsible, optional) ===== */
+  .collapsible-header{
+    display:flex; align-items:center; justify-content:space-between;
+    cursor:pointer; padding:12px 2px;
+    border-top:1px solid var(--line-soft);
+  }
+  .collapsible-title-group{ display:flex; flex-direction:column; gap:2px; }
+  .collapsible-title{
+    font-family:'Noto Serif TC',serif; font-weight:600; font-size:14px;
+    letter-spacing:0.5px; color:var(--ink);
+  }
+  .collapsible-sub{
+    font-family:'Cormorant Garamond',serif; font-style:italic;
+    font-size:11px; color:var(--ink-faint);
+  }
+  .collapsible-chevron{
+    font-size:11px; color:var(--ink-faint);
+    transition:transform .25s ease; flex:0 0 auto; padding-left:10px;
+  }
+  .collapsible-chevron.open{ transform:rotate(180deg); }
+  .collapsible-body{ padding:16px 2px 4px; }
+
+  .action-note-section{ margin-bottom:24px; }
+
+  .action-note-card{
+    background:var(--paper-soft);
+    border:1px solid var(--line-soft);
+    border-radius:10px;
+    padding:18px 18px 16px;
+    box-shadow:0 2px 8px rgba(46,43,39,0.05);
+  }
+  .action-note-row{ margin-bottom:14px; }
+  .action-note-row:last-of-type{ margin-bottom:0; }
+  .action-note-label{
+    display:block; font-family:'Cormorant Garamond',serif; font-style:italic;
+    font-size:11.5px; letter-spacing:1.5px; color:var(--ink-soft); margin-bottom:5px;
+  }
+  .action-note-text{
+    margin:0; font-family:'Noto Serif TC',serif; font-size:14px; line-height:1.85;
+    color:var(--ink); white-space:pre-wrap;
+  }
+  .action-note-status-row{
+    margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); display:flex;
+  }
+  .action-status-badge{
+    font-size:11px; letter-spacing:1px; padding:5px 12px; border-radius:12px;
+    border:1px solid var(--line); color:var(--ink-soft);
+  }
+  .action-status-badge.a-status-doing{ border-color:var(--moss); color:var(--moss-deep); }
+  .action-status-badge.a-status-done{ border-color:var(--moss-deep); background:var(--moss-deep); color:#F7F4EC; }
+
+
+  .btn{
+    border:none; border-radius:24px; padding:13px 18px;
+    font-size:13px; letter-spacing:2px;
+    cursor:pointer; width:100%;
+    font-family:'Noto Sans TC',sans-serif;
+  }
+  .btn-primary{ background:var(--moss); color:#F7F4EC; }
+  .btn-primary:active{ background:var(--moss-deep); }
+  .btn-ghost{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+  .btn-danger{ background:transparent; color:#8C6C4C; border:1px solid var(--ink-faint); }
+  .btn-row{ display:flex; gap:10px; margin-top:8px; }
+  .btn-row .btn{ flex:1; }
+
+  /* ===== Full-page detail view ===== */
+  .detail-page{
+    position:fixed; inset:0;
+    background:var(--paper-top);
+    transform:translateX(100%);
+    transition:transform .32s cubic-bezier(.32,.72,0,1);
+    z-index:40;
+    display:flex; flex-direction:column;
+  }
+  .detail-page.open{ transform:translateX(0); }
+  .detail-page-top{
+    padding-top:calc(var(--safe-top) + 16px);
+    padding-bottom:10px;
+    padding-left:20px; padding-right:20px;
+    display:flex; align-items:center; justify-content:space-between;
+    flex:0 0 auto;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .back-btn{
+    background:none; border:none; color:var(--ink-soft);
+    font-size:14px; letter-spacing:1px; cursor:pointer; padding:6px 2px;
+    font-family:'Noto Sans TC',sans-serif;
+  }
+  .export-toggle{
+    background:none; border:1px solid var(--line);
+    border-radius:20px; padding:7px 13px;
+    font-size:10.5px; letter-spacing:1px; color:var(--ink-soft);
+    cursor:pointer; white-space:nowrap;
+    transition:all .2s ease;
+  }
+  .export-toggle.active{
+    background:var(--moss); border-color:var(--moss); color:#F7F4EC;
+  }
+  .detail-page-body{
+    flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:26px 26px calc(var(--safe-bottom) + 30px);
+  }
+
+  .detail-cover{
+    width:64%; margin:0 auto 20px; border-radius:5px; overflow:hidden;
+    box-shadow:0 10px 24px rgba(46,43,39,0.2);
+    aspect-ratio:3/4.3;
+    background:var(--paper-soft);
+  }
+  .detail-cover img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .detail-rating{ display:flex; justify-content:center; margin-bottom:20px; }
+  .detail-title{ font-family:'Noto Serif TC',serif; font-size:20px; font-weight:600; margin:0 0 6px; text-align:center; }
+  .detail-author{ color:var(--ink-soft); font-size:13px; margin:0 0 2px; text-align:center; letter-spacing:0.5px; }
+  .detail-date{ color:var(--ink-faint); font-size:11px; margin:0 0 22px; text-align:center; letter-spacing:1px; }
+
+  /* ===== Custom confirm dialog (取代原生 window.confirm，見 Priority 1 Root Cause) ===== */
+  .confirm-backdrop{
+    position:fixed; inset:0; background:rgba(46,43,39,0.4);
+    opacity:0; pointer-events:none; transition:opacity .22s ease;
+    z-index:90; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .confirm-backdrop.open{ opacity:1; pointer-events:auto; }
+  .confirm-dialog{
+    background:var(--paper-top); border-radius:16px;
+    padding:26px 22px 20px; max-width:300px; width:100%;
+    box-shadow:0 16px 40px rgba(46,43,39,0.28);
+    transform:scale(0.92); transition:transform .22s ease;
+    text-align:center;
+  }
+  .confirm-backdrop.open .confirm-dialog{ transform:scale(1); }
+  .confirm-message{
+    font-family:'Noto Serif TC',serif; font-size:14.5px; line-height:1.8;
+    color:var(--ink); margin:0 0 20px;
+  }
+  .confirm-btn-row{ display:flex; gap:10px; }
+  .confirm-btn{
+    flex:1; padding:11px 0; border-radius:10px; font-size:13px; letter-spacing:1px;
+    cursor:pointer; font-family:'Noto Sans TC',sans-serif; border:1px solid var(--line);
+    background:transparent; color:var(--ink-soft);
+  }
+  .confirm-btn-danger{ background:#8C6C4C; border-color:#8C6C4C; color:#FDF9F0; }
+
+  /* ===== Export preview page ===== */
+  .export-preview-page{
+    position:fixed; inset:0; background:rgba(46,43,39,0.85);
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    z-index:70; padding:calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 20px);
+  }
+  .export-preview-page img{
+    max-width:100%; max-height:75vh; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.4);
+  }
+  .export-preview-hint{
+    color:#F7F4EC; font-size:12.5px; letter-spacing:1px; margin-top:18px; text-align:center;
+    font-family:'Noto Serif TC',serif;
+  }
+  .export-preview-close{
+    margin-top:16px; background:none; border:1px solid rgba(247,244,236,0.5);
+    color:#F7F4EC; border-radius:20px; padding:9px 20px; font-size:12px; letter-spacing:1px;
+    cursor:pointer;
+  }
+
+  /* To-read list */
+  .toread-input-row{ display:flex; gap:10px; margin-bottom:18px; align-items:flex-end; }
+  .toread-input-row input{
+    flex:1; border:none; border-bottom:1px solid var(--line);
+    padding:8px 2px; font-size:14px; background:transparent;
+  }
+  .toread-input-row input:focus{ outline:none; border-color:var(--moss); }
+  .toread-add{
+    width:36px; height:36px; border-radius:50%; background:var(--moss); color:#F7F4EC;
+    border:none; font-size:16px; font-weight:300; cursor:pointer; flex:0 0 auto;
+  }
+  .toread-list{ list-style:none; margin:0; padding:0; }
+  .toread-item{
+    display:flex; align-items:center; gap:12px;
+    padding:13px 2px; border-bottom:1px solid var(--line-soft);
+  }
+  .toread-check{
+    width:18px; height:18px; border-radius:50%; border:1px solid var(--ink-faint);
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:#F7F4EC; font-size:10px;
+  }
+  .toread-check.done{ background:var(--moss); border-color:var(--moss); }
+  .toread-text{ flex:1; font-size:14px; letter-spacing:0.3px; }
+  .toread-text.done{ text-decoration:line-through; color:var(--ink-faint); }
+  .toread-del{
+    background:none; border:none; color:var(--ink-faint); font-size:14px; cursor:pointer; padding:4px 6px; font-weight:300;
+  }
+  .empty-hint{
+    text-align:center; color:var(--ink-faint); font-size:12.5px; padding:36px 0; letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="app">
+    <div class="topbar">
+      <button class="topbar-fav-btn" id="openFavoriteBtn" aria-label="精選書櫃">♡</button>
+      <div class="topbar-title serif-en">Burger Bookshelf</div>
+      <button class="readinglist-btn" id="openToReadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg>
+        待讀
+      </button>
+    </div>
+
+    <div class="header-block">
+      <h1 class="heading-main serif-zh">我的書櫃</h1>
+      <p class="heading-sub serif-en">Words fade, but insights remain.</p>
+    </div>
+
+    <div class="content-area" id="contentArea"></div>
+    <div class="dots" id="dots" style="display:none;"></div>
+
+    <button class="fab" id="fabAddBtn">＋</button>
+  </div>
+
+  <!-- Full-page Detail View -->
+  <div class="detail-page" id="detailPage">
+    <div class="detail-page-top">
+      <button class="back-btn" id="detailBackBtn">‹ 返回</button>
+      <div class="detail-top-actions">
+        <button class="heart-btn" id="detailFavoriteBtn" aria-label="收藏">♡</button>
+        <button class="export-toggle" id="detailExportBtn">匯　出</button>
+      </div>
+    </div>
+    <div class="detail-page-body">
+      <div class="detail-cover"><img id="detailCover"></div>
+      <h3 class="detail-title" id="detailTitle"></h3>
+      <p class="detail-author" id="detailAuthor"></p>
+      <p class="detail-date" id="detailDate"></p>
+      <div class="detail-status-row" id="detailStatusRow"></div>
+      <div class="detail-rating star-rating readonly" id="detailRating"></div>
+      <div id="detailExcerpts"></div>
+      <div class="action-note-section" id="actionNoteSection" style="display:none;">
+        <div class="collapsible-header" id="actionNoteViewHeader">
+          <div class="collapsible-title-group">
+            <span class="collapsible-title serif-en">Action Note</span>
+            <span class="collapsible-sub">Turn insight into action.</span>
+          </div>
+          <span class="collapsible-chevron" id="actionNoteViewChevron">﹀</span>
+        </div>
+        <div class="collapsible-body" id="actionNoteViewBody" style="display:none;"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="editBookBtn">編　輯</button>
+        <button class="btn btn-danger" id="deleteBookBtn">刪　除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorite Shelf ("MY LOVE") -->
+  <div class="detail-page favorite-page" id="favoritePage">
+    <div class="detail-page-top">
+      <button class="back-btn" id="favoriteBackBtn">‹ 返回</button>
+      <div class="detail-top-actions"></div>
+    </div>
+    <div class="header-block">
+      <h1 class="heading-main serif-zh">MY LOVE</h1>
+      <p class="heading-sub serif-en">Only the books that stayed.</p>
+    </div>
+    <div class="content-area" id="favoriteContentArea"></div>
+    <div class="dots" id="favoriteDots" style="display:none;"></div>
+  </div>
+
+  <!-- Export Excerpt Picker -->
+  <div class="export-picker-page" id="exportPickerPage">
+    <div class="picker-top">
+      <span class="picker-title">選擇要分享的摘錄</span>
+      <button class="picker-close" id="pickerCloseBtn">✕</button>
+    </div>
+    <div class="picker-body">
+      <p class="picker-hint">請勾選</p>
+      <div id="pickerList"></div>
+    </div>
+    <div class="picker-footer">
+      <button class="btn btn-primary" id="pickerGenerateBtn">產　生　圖　片</button>
+    </div>
+  </div>
+
+  <!-- Reading completion toast -->
+  <div class="complete-toast" id="completeToast">恭喜完成閱讀！</div>
+
+  <!-- Custom confirm dialog（取代原生 window.confirm，見 Priority 1 Root Cause 說明）-->
+  <div class="confirm-backdrop" id="confirmBackdrop">
+    <div class="confirm-dialog">
+      <p class="confirm-message" id="confirmMessage"></p>
+      <div class="confirm-btn-row">
+        <button class="confirm-btn" id="confirmCancelBtn">取消</button>
+        <button class="confirm-btn confirm-btn-danger" id="confirmOkBtn">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Preview Page -->
+  <div class="export-preview-page" id="exportPreviewPage">
+    <img id="exportPreviewImg">
+    <div class="export-preview-hint">長按圖片即可儲存到相簿</div>
+    <button class="export-preview-close" id="exportPreviewCloseBtn">關閉</button>
+  </div>
+
+  <!-- Add / Edit Book Modal -->
+  <div class="modal-backdrop" id="bookBackdrop"></div>
+  <div class="modal-sheet" id="bookSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 id="bookSheetTitle">新增一本書</h2>
+      <button class="sheet-close" id="bookSheetClose">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="upload-box" id="uploadBox">
+        <div id="uploadPlaceholder">
+          <div class="up-icon-only">＋</div>
+        </div>
+        <img id="uploadPreview" style="display:none;">
+      </div>
+      <input type="file" accept="image/*" id="fileInput" style="display:none;">
+
+      <div class="field">
+        <label>書名</label>
+        <input type="text" id="fieldTitle" placeholder="輸入書名">
+      </div>
+      <div class="field">
+        <label>作者</label>
+        <input type="text" id="fieldAuthor" placeholder="輸入作者">
+      </div>
+      <div class="field">
+        <label>閱讀日期</label>
+        <input type="date" id="fieldDate">
+      </div>
+      <div class="field">
+        <label>閱讀狀態</label>
+        <div class="status-chips" id="statusChips">
+          <button type="button" class="status-chip" data-status="尚未開始">尚未開始</button>
+          <button type="button" class="status-chip" data-status="閱讀中">閱讀中</button>
+          <button type="button" class="status-chip" data-status="已讀完">已讀完</button>
+          <button type="button" class="status-chip" data-status="棄讀">棄讀</button>
+        </div>
+      </div>
+      <div class="field" id="progressField" style="display:none;">
+        <label>閱讀進度</label>
+        <div class="progress-mode-toggle" id="progressModeToggle">
+          <button type="button" class="mode-btn" data-mode="percent">百分比</button>
+          <button type="button" class="mode-btn" data-mode="page">頁數</button>
+        </div>
+        <div class="progress-input-row" id="progressPercentRow">
+          <input type="number" id="fieldProgressPercent" min="0" max="100" placeholder="0-100">
+          <span class="progress-unit">%</span>
+        </div>
+        <div class="progress-input-row" id="progressPageRow" style="display:none;">
+          <input type="number" id="fieldPageCurrent" min="0" placeholder="已讀頁數">
+          <span class="progress-sep">/</span>
+          <input type="number" id="fieldPageTotal" min="0" placeholder="總頁數">
+        </div>
+      </div>
+      <div class="field">
+        <label>評比</label>
+        <div class="star-rating" id="ratingStars"></div>
+      </div>
+      <div class="field">
+        <label>摘錄</label>
+        <div id="excerptList"></div>
+        <button type="button" class="excerpt-add-btn" id="addExcerptBtn">＋ 新增摘錄</button>
+      </div>
+
+      <div class="field">
+        <div class="collapsible-header" id="actionNoteHeader">
+          <div class="collapsible-title-group">
+            <span class="collapsible-title serif-en">Action Note</span>
+            <span class="collapsible-sub">Turn insight into action.</span>
+          </div>
+          <span class="collapsible-chevron" id="actionNoteChevron">﹀</span>
+        </div>
+        <div class="collapsible-body" id="actionNoteBody" style="display:none;">
+          <div class="field">
+            <label>Insight</label>
+            <textarea id="fieldActionInsight" placeholder="這本書哪個觀點最值得實踐？
+例：建立習慣比依賴意志力更有效。"></textarea>
+          </div>
+          <div class="field">
+            <label>Action</label>
+            <textarea id="fieldActionAction" placeholder="你準備怎麼開始？
+例：從下週開始，每週運動三次，每次 20 分鐘。"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Status</label>
+            <div class="status-chips" id="actionStatusChips">
+              <button type="button" class="status-chip" data-astatus="尚未開始">尚未開始</button>
+              <button type="button" class="status-chip" data-astatus="執行中">執行中</button>
+              <button type="button" class="status-chip" data-astatus="已完成">已完成</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="exportExcerptsBtn">匯　出</button>
+        <button class="btn btn-primary" id="saveBookBtn">儲　存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- To-Read Modal -->
+  <div class="modal-backdrop" id="toReadBackdrop"></div>
+  <div class="modal-sheet" id="toReadSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>待 讀 清 單</h2>
+      <button class="sheet-close" id="toReadSheetClose">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="toread-input-row">
+        <input type="text" id="toReadInput" placeholder="輸入想讀的書名 / 作者">
+        <button class="toread-add" id="toReadAddBtn">＋</button>
+      </div>
+      <ul class="toread-list" id="toReadList"></ul>
+      <div class="empty-hint" id="toReadEmptyHint" style="display:none;">尚未加入任何待讀書籍</div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  const COLS = 3;
+  const ROWS_PER_PAGE = 3;
+  const BOOKS_KEY = 'bookshelfApp.books';
+  const TOREAD_KEY = 'bookshelfApp.toRead';
+
+  /* ---------- State ---------- */
+  let books = loadBooks();
+  let toReadItems = loadToRead();
+  let pickerContext = null;   // { cover, title, author, date, rating, excerpts, onDone }
+  let pickerSelected = new Set();
+
+  function refreshBodyScrollLock(){
+    const anyOpen =
+      document.getElementById('detailPage').classList.contains('open') ||
+      document.getElementById('favoritePage').classList.contains('open') ||
+      document.getElementById('bookSheet').classList.contains('open') ||
+      document.getElementById('toReadSheet').classList.contains('open');
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+  }
+
+  /**
+   * Excerpt Data Structure 重構（Phase 2 - Item 5）
+   * ----------------------------------------------------------------
+   * 摘錄改為 [{ id, text }]，取代舊的純字串陣列 ["...", "..."]，
+   * 讓每筆摘錄有穩定的身分識別（未來可承接 OCR 逐筆結果回填）。
+   * normalizeExcerpts() 同時負責新舊格式的 migration，向下相容。
+   */
+  let excerptIdCounter = 0;
+  function generateExcerptId(){
+    return 'ex_' + Date.now().toString(36) + '_' + (excerptIdCounter++);
+  }
+  function normalizeExcerpts(rawExcerpts, legacyNote){
+    if(Array.isArray(rawExcerpts) && rawExcerpts.length){
+      return rawExcerpts.map(item => {
+        if(item && typeof item === 'object' && typeof item.text === 'string'){
+          // 新格式：保留既有 id，缺 id 時補上（例如手動編輯過 localStorage 的情況）
+          return { id: (item.id !== undefined && item.id !== null) ? item.id : generateExcerptId(), text: item.text };
+        }
+        // 舊格式：純字串摘錄，補上 id
+        return { id: generateExcerptId(), text: (typeof item === 'string') ? item : '' };
+      });
+    }
+    if(typeof legacyNote === 'string' && legacyNote){
+      return [{ id: generateExcerptId(), text: legacyNote }];
+    }
+    return [];
+  }
+
+  /**
+   * normalizeBook(rawBook)
+   * ----------------------------------------------------------------
+   * Schema Migration Layer（Phase 1 - Item 2）
+   * 保證回傳完整的 book schema，任何缺漏欄位一律補上 default value。
+   * 對 malformed / null / 非物件的輸入也具備防呆，不會讓整頁 crash。
+   *
+   * 完整 schema：
+   * { title, author, date, cover, rating, excerpts,
+   *   readingStatus, readingProgress, progressMode, pageCurrent, pageTotal,
+   *   favorite, favoriteAddedAt, actionNote }
+   */
+  function normalizeBook(rawBook){
+    try{
+      const isValidObject = !!rawBook && typeof rawBook === 'object' && !Array.isArray(rawBook);
+      if(!isValidObject){
+        console.warn('[Bookshelf] normalizeBook: 偵測到格式異常的書籍資料，已替換為預設值。', rawBook);
+      }
+      const book = isValidObject ? rawBook : {};
+
+      // ---- 核心顯示欄位（既有功能所需，一併防呆）----
+      book.title = (typeof book.title === 'string' && book.title.trim()) ? book.title : '未命名書籍';
+      book.author = (typeof book.author === 'string') ? book.author : '';
+      book.date = (typeof book.date === 'string') ? book.date : '';
+      book.rating = (typeof book.rating === 'number' && !isNaN(book.rating)) ? book.rating : 0;
+      book.excerpts = normalizeExcerpts(book.excerpts, book.note);
+
+      if(typeof book.cover !== 'string' || !book.cover){
+        try{ book.cover = makePlaceholderCover(book.title); }
+        catch(coverErr){
+          console.warn('[Bookshelf] normalizeBook: 產生預設書封失敗，改用空白圖。', coverErr);
+          book.cover = '';
+        }
+      }
+
+      // ---- 閱讀進度 schema（Reading Progress）----
+      if(!book.readingStatus) book.readingStatus = '尚未開始';
+      if(typeof book.readingProgress !== 'number' || isNaN(book.readingProgress)) book.readingProgress = 0;
+      if(book.progressMode !== 'percent' && book.progressMode !== 'page') book.progressMode = 'percent';
+      book.pageCurrent = (typeof book.pageCurrent === 'number') ? book.pageCurrent : null;
+      book.pageTotal = (typeof book.pageTotal === 'number') ? book.pageTotal : null;
+
+      // ---- 收藏 schema（Favorite）----
+      book.favorite = (typeof book.favorite === 'boolean') ? book.favorite : false;
+      book.favoriteAddedAt = (typeof book.favoriteAddedAt === 'number') ? book.favoriteAddedAt : null;
+
+      // ---- Action Note schema ----
+      if(!book.actionNote || typeof book.actionNote !== 'object' || (!book.actionNote.insight && !book.actionNote.action)){
+        book.actionNote = null;
+      } else {
+        book.actionNote = {
+          insight: (typeof book.actionNote.insight === 'string') ? book.actionNote.insight : '',
+          action: (typeof book.actionNote.action === 'string') ? book.actionNote.action : '',
+          status: book.actionNote.status || '尚未開始'
+        };
+      }
+
+      return book;
+    }catch(err){
+      // Error Boundary：即使上面任何一步意外拋錯，也回傳一本「安全的空白書」而不是讓整頁 crash
+      console.warn('[Bookshelf] normalizeBook 發生未預期錯誤，改用空白書籍 fallback。', err);
+      return {
+        title:'未命名書籍', author:'', date:'', cover:'', rating:0, excerpts:[],
+        readingStatus:'尚未開始', readingProgress:0, progressMode:'percent',
+        pageCurrent:null, pageTotal:null,
+        favorite:false, favoriteAddedAt:null,
+        actionNote:null
+      };
+    }
+  }
+  function loadBooks(){
+    try{
+      const raw = localStorage.getItem(BOOKS_KEY);
+      if(raw){
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr)) return arr.map(normalizeBook);
+        console.warn('[Bookshelf] loadBooks: localStorage 中的書籍資料不是陣列，改用空書架。', arr);
+      }
+    }catch(err){
+      // Error Boundary：JSON.parse 失敗（malformed JSON）不會讓整頁 crash，只會回傳空書架
+      console.warn('[Bookshelf] loadBooks: 解析 localStorage 書籍資料失敗，改用空書架。', err);
+    }
+    return [];
+  }
+  function saveBooks(){
+    try{
+      localStorage.setItem(BOOKS_KEY, JSON.stringify(books));
+    }catch(err){
+      console.warn('[Bookshelf] saveBooks: 寫入 localStorage 失敗（可能已達儲存上限）。', err);
+    }
+  }
+  function loadToRead(){
+    try{
+      const raw = localStorage.getItem(TOREAD_KEY);
+      if(raw){
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr)) return arr;
+        console.warn('[Bookshelf] loadToRead: localStorage 中的待讀資料不是陣列，改用空清單。', arr);
+      }
+    }catch(err){
+      console.warn('[Bookshelf] loadToRead: 解析 localStorage 待讀資料失敗，改用空清單。', err);
+    }
+    return [];
+  }
+  function saveToRead(){
+    try{
+      localStorage.setItem(TOREAD_KEY, JSON.stringify(toReadItems));
+    }catch(err){
+      console.warn('[Bookshelf] saveToRead: 寫入 localStorage 失敗（可能已達儲存上限）。', err);
+    }
+  }
+
+  /* ---------- Month grouping ---------- */
+  function formatMonthLabel(key){
+    const parts = key.split('-');
+    return parts[0] + '年 ' + parseInt(parts[1],10) + '月';
+  }
+  function buildRows(){
+    const groups = {};
+    books.forEach((b, idx) => {
+      const key = (b.date && b.date.length >= 7) ? b.date.slice(0,7) : 'unknown';
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(idx);
+    });
+    let keys = Object.keys(groups).filter(k => k !== 'unknown');
+    keys.sort().reverse();
+    if(groups['unknown']) keys = ['unknown'].concat(keys);
+
+    const rows = [];
+    keys.forEach(key => {
+      const idxs = groups[key];
+      const label = key === 'unknown' ? '未填寫日期' : formatMonthLabel(key);
+      for(let i = 0; i < idxs.length; i += COLS){
+        const cells = idxs.slice(i, i + COLS);
+        while(cells.length < COLS) cells.push(null);
+        rows.push({ label: i === 0 ? label : null, cells });
+      }
+    });
+    return rows;
+  }
+
+  /* ---------- Render Content ---------- */
+  const contentArea = document.getElementById('contentArea');
+  const dotsEl = document.getElementById('dots');
+
+  function renderContent(){
+    try{
+      contentArea.innerHTML = '';
+      if(books.length === 0){
+        renderEmptyState();
+        dotsEl.style.display = 'none';
+        dotsEl.innerHTML = '';
+        return;
+      }
+      renderShelfPager();
+    }catch(err){
+      // Error Boundary：render flow 出錯時顯示 fallback UI，而不是讓整頁空白 / crash
+      console.warn('[Bookshelf] renderContent 發生錯誤，顯示 fallback UI。', err);
+      contentArea.innerHTML = '';
+      const fallback = document.createElement('div');
+      fallback.className = 'empty-state';
+      fallback.innerHTML = '<p class="empty-line">書架載入時發生問題，請稍後再試。</p>';
+      contentArea.appendChild(fallback);
+      dotsEl.style.display = 'none';
+      dotsEl.innerHTML = '';
+    }
+  }
+
+  function renderEmptyState(){
+    const wrap = document.createElement('div');
+    wrap.className = 'empty-state';
+    wrap.innerHTML = `
+      <p class="empty-line">書架還是空的</p>
+      <p class="empty-line">把你正在讀、讀過的書放上來吧</p>
+      <button class="empty-cta" id="emptyCtaBtn">＋ 新增第一本書</button>
+    `;
+    contentArea.appendChild(wrap);
+    document.getElementById('emptyCtaBtn').addEventListener('click', () => openAddModal());
+  }
+
+  function renderShelfPager(){
+    const rows = buildRows();
+    const pageCount = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
+
+    const pager = document.createElement('div');
+    pager.className = 'pager';
+    pager.id = 'pager';
+
+    dotsEl.innerHTML = '';
+    for(let p = 0; p < pageCount; p++){
+      const page = document.createElement('div');
+      page.className = 'shelf-page';
+      const pageRows = rows.slice(p * ROWS_PER_PAGE, p * ROWS_PER_PAGE + ROWS_PER_PAGE);
+      pageRows.forEach(rowData => page.appendChild(renderRow(rowData)));
+      pager.appendChild(page);
+
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (p === 0 ? ' active' : '');
+      dotsEl.appendChild(dot);
+    }
+    contentArea.appendChild(pager);
+    dotsEl.style.display = pageCount > 1 ? 'flex' : 'none';
+
+    let scrollRAF = null;
+    pager.addEventListener('scroll', () => {
+      if(scrollRAF) cancelAnimationFrame(scrollRAF);
+      scrollRAF = requestAnimationFrame(() => {
+        const pageWidth = pager.clientWidth;
+        const current = Math.round(pager.scrollLeft / pageWidth);
+        Array.from(dotsEl.children).forEach((d, i) => {
+          d.classList.toggle('active', i === current);
+        });
+      });
+    }, { passive:true });
+  }
+
+  function renderRow(rowData){
+    const rowBlock = document.createElement('div');
+    rowBlock.className = 'row-block';
+
+    const label = document.createElement('div');
+    label.className = 'row-label';
+    label.textContent = rowData.label || '';
+    rowBlock.appendChild(label);
+
+    const grid = document.createElement('div');
+    grid.className = 'row-grid';
+    rowData.cells.forEach(idx => grid.appendChild(renderSlot(idx)));
+    rowBlock.appendChild(grid);
+
+    return rowBlock;
+  }
+
+  function renderSlot(idx){
+    const book = (idx !== null) ? books[idx] : null;
+    const slot = document.createElement('div');
+    if(book){
+      slot.className = 'book-slot filled';
+      slot.dataset.idx = String(idx);
+      const img = document.createElement('img');
+      img.src = book.cover;
+      img.alt = '';
+      slot.appendChild(img);
+      if(book.readingStatus === '閱讀中'){
+        const overlay = document.createElement('div');
+        overlay.className = 'book-progress-overlay';
+        const track = document.createElement('div');
+        track.className = 'book-progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'book-progress-fill';
+        fill.style.width = (book.readingProgress || 0) + '%';
+        track.appendChild(fill);
+        const pct = document.createElement('div');
+        pct.className = 'book-progress-pct';
+        pct.textContent = (book.readingProgress || 0) + '%';
+        overlay.appendChild(track);
+        overlay.appendChild(pct);
+        slot.appendChild(overlay);
+      }
+      if(book.favorite){
+        const favBadge = document.createElement('div');
+        favBadge.className = 'favorite-badge';
+        favBadge.textContent = '♥';
+        slot.appendChild(favBadge);
+      }
+      slot.addEventListener('click', () => openDetailPage(idx));
+    } else {
+      slot.className = 'book-slot empty';
+      slot.innerHTML = '<div class="plus">＋</div>';
+      slot.addEventListener('click', () => openAddModal());
+    }
+    return slot;
+  }
+
+  /**
+   * updateBookSlotVisuals(idx)
+   * ----------------------------------------------------------------
+   * 降低 Full Re-render（Phase 2 - Item 6）
+   * 收藏切換、閱讀進度更新、Action Note 更新都不會改變書櫃的月份分組
+   * 或分頁結構，因此不需要整個 contentArea.innerHTML = '' 重建。
+   * 這裡直接找到畫面上（可能同時存在於主書櫃 + MY LOVE 頁）對應 idx 的
+   * .book-slot，只更新封面／進度條／收藏 badge 三個視覺元素。
+   */
+  function updateBookSlotVisuals(idx){
+    try{
+      const book = books[idx];
+      if(!book) return;
+      const slots = document.querySelectorAll('.book-slot[data-idx="' + idx + '"]');
+      slots.forEach(slot => {
+        const img = slot.querySelector('img');
+        if(img) img.src = book.cover;
+
+        let overlay = slot.querySelector('.book-progress-overlay');
+        if(book.readingStatus === '閱讀中'){
+          if(!overlay){
+            overlay = document.createElement('div');
+            overlay.className = 'book-progress-overlay';
+            overlay.innerHTML =
+              '<div class="book-progress-track"><div class="book-progress-fill"></div></div>' +
+              '<div class="book-progress-pct"></div>';
+            slot.appendChild(overlay);
+          }
+          overlay.querySelector('.book-progress-fill').style.width = (book.readingProgress || 0) + '%';
+          overlay.querySelector('.book-progress-pct').textContent = (book.readingProgress || 0) + '%';
+        } else if(overlay){
+          overlay.remove();
+        }
+
+        let badge = slot.querySelector('.favorite-badge');
+        if(book.favorite){
+          if(!badge){
+            badge = document.createElement('div');
+            badge.className = 'favorite-badge';
+            badge.textContent = '♥';
+            slot.appendChild(badge);
+          }
+        } else if(badge){
+          badge.remove();
+        }
+      });
+    }catch(err){
+      // Error Boundary：partial update 失敗時退回全量重繪，確保畫面不會顯示過期資料
+      console.warn('[Bookshelf] updateBookSlotVisuals 發生錯誤，改用完整重繪。', err);
+      renderContent();
+    }
+  }
+
+  /* ---------- Favorite Shelf ("MY LOVE") ---------- */
+  const favoritePage = document.getElementById('favoritePage');
+  const favoriteContentArea = document.getElementById('favoriteContentArea');
+  const favoriteDotsEl = document.getElementById('favoriteDots');
+
+  function buildFavoriteRows(){
+    const favIdxs = books
+      .map((b, idx) => ({ idx, b }))
+      .filter(o => o.b.favorite)
+      .sort((a, c) => (c.b.favoriteAddedAt || 0) - (a.b.favoriteAddedAt || 0))
+      .map(o => o.idx);
+
+    const rows = [];
+    for(let i = 0; i < favIdxs.length; i += COLS){
+      const cells = favIdxs.slice(i, i + COLS);
+      while(cells.length < COLS) cells.push(null);
+      rows.push({ label: null, cells });
+    }
+    return rows;
+  }
+
+  function renderFavoriteContent(){
+    favoriteContentArea.innerHTML = '';
+    favoriteDotsEl.innerHTML = '';
+    const rows = buildFavoriteRows();
+
+    if(rows.length === 0){
+      const wrap = document.createElement('div');
+      wrap.className = 'empty-state';
+      wrap.innerHTML = '<p class="favorite-empty">empty</p>';
+      favoriteContentArea.appendChild(wrap);
+      favoriteDotsEl.style.display = 'none';
+      return;
+    }
+
+    const pageCount = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
+    const pager = document.createElement('div');
+    pager.className = 'pager';
+
+    for(let p = 0; p < pageCount; p++){
+      const page = document.createElement('div');
+      page.className = 'shelf-page';
+      const pageRows = rows.slice(p * ROWS_PER_PAGE, p * ROWS_PER_PAGE + ROWS_PER_PAGE);
+      pageRows.forEach(rowData => page.appendChild(renderRow(rowData)));
+      pager.appendChild(page);
+
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (p === 0 ? ' active' : '');
+      favoriteDotsEl.appendChild(dot);
+    }
+    favoriteContentArea.appendChild(pager);
+    favoriteDotsEl.style.display = pageCount > 1 ? 'flex' : 'none';
+
+    let favScrollRAF = null;
+    pager.addEventListener('scroll', () => {
+      if(favScrollRAF) cancelAnimationFrame(favScrollRAF);
+      favScrollRAF = requestAnimationFrame(() => {
+        const pageWidth = pager.clientWidth;
+        const current = Math.round(pager.scrollLeft / pageWidth);
+        Array.from(favoriteDotsEl.children).forEach((d, i) => {
+          d.classList.toggle('active', i === current);
+        });
+      });
+    }, { passive:true });
+  }
+
+  function openFavoritePage(){
+    renderFavoriteContent();
+    favoritePage.classList.add('open');
+    refreshBodyScrollLock();
+  }
+  function closeFavoritePage(){
+    favoritePage.classList.remove('open');
+    refreshBodyScrollLock();
+  }
+  document.getElementById('openFavoriteBtn').addEventListener('click', openFavoritePage);
+  document.getElementById('favoriteBackBtn').addEventListener('click', closeFavoritePage);
+
+
+  /* ---------- FAB ---------- */
+  document.getElementById('fabAddBtn').addEventListener('click', () => openAddModal());
+
+  /* ---------- Add / Edit Book Modal ---------- */
+  const bookBackdrop = document.getElementById('bookBackdrop');
+  const bookSheet = document.getElementById('bookSheet');
+  const bookSheetTitle = document.getElementById('bookSheetTitle');
+  const uploadBox = document.getElementById('uploadBox');
+  const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+  const uploadPreview = document.getElementById('uploadPreview');
+  const fileInput = document.getElementById('fileInput');
+  const fieldTitle = document.getElementById('fieldTitle');
+  const fieldAuthor = document.getElementById('fieldAuthor');
+  const fieldDate = document.getElementById('fieldDate');
+  const ratingStarsEl = document.getElementById('ratingStars');
+  const excerptListEl = document.getElementById('excerptList');
+  const addExcerptBtn = document.getElementById('addExcerptBtn');
+  const saveBookBtn = document.getElementById('saveBookBtn');
+  const exportExcerptsBtn = document.getElementById('exportExcerptsBtn');
+  /**
+   * modalState
+   * ----------------------------------------------------------------
+   * Global State 重構（Phase 2 - Item 4）
+   * 集中管理「新增/編輯書籍表單」與「當前選取書籍」相關的暫存狀態，
+   * 取代原本散落各處的 currentRating / currentExcerpts / currentStatus /
+   * currentProgressMode / currentActionStatus / pendingCoverData /
+   * pendingToReadId / closeDetailAfterSave / editingOldStatus / activeIndex，
+   * 降低 global variable explosion，也讓「目前操作的是哪本書」有單一事實來源。
+   */
+  const modalState = {
+    activeIndex: null,        // 目前檢視/編輯中的書籍 index（detail page 與表單共用）
+    rating: 0,
+    excerpts: [],             // [{ id, text }]
+    status: '尚未開始',
+    progressMode: 'percent',
+    actionStatus: '尚未開始',
+    pendingCoverData: null,
+    closeDetailAfterSave: false,
+    editingOldStatus: null,   // tracks previous status when editing, to detect "just completed"
+    pendingToReadId: null     // when set, this to-read item gets removed after a successful save
+  };
+
+  const statusChipsEl = document.getElementById('statusChips');
+  const progressFieldEl = document.getElementById('progressField');
+  const modeButtonsEl = document.getElementById('progressModeToggle');
+  const progressPercentRow = document.getElementById('progressPercentRow');
+  const progressPageRow = document.getElementById('progressPageRow');
+  const fieldProgressPercent = document.getElementById('fieldProgressPercent');
+  const fieldPageCurrent = document.getElementById('fieldPageCurrent');
+  const fieldPageTotal = document.getElementById('fieldPageTotal');
+
+  const actionNoteHeader = document.getElementById('actionNoteHeader');
+  const actionNoteBody = document.getElementById('actionNoteBody');
+  const actionNoteChevron = document.getElementById('actionNoteChevron');
+  const fieldActionInsight = document.getElementById('fieldActionInsight');
+  const fieldActionAction = document.getElementById('fieldActionAction');
+  const actionStatusChipsEl = document.getElementById('actionStatusChips');
+
+  function collapseActionNoteInput(){
+    actionNoteBody.style.display = 'none';
+    actionNoteChevron.classList.remove('open');
+  }
+  actionNoteHeader.addEventListener('click', () => {
+    const isOpen = actionNoteBody.style.display !== 'none';
+    actionNoteBody.style.display = isOpen ? 'none' : 'block';
+    actionNoteChevron.classList.toggle('open', !isOpen);
+  });
+
+  function renderActionStatusChips(){
+    Array.from(actionStatusChipsEl.children).forEach(chip => {
+      chip.classList.toggle('active', chip.dataset.astatus === modalState.actionStatus);
+    });
+  }
+  actionStatusChipsEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('.status-chip');
+    if(!chip) return;
+    modalState.actionStatus = chip.dataset.astatus;
+    renderActionStatusChips();
+  });
+
+  function actionStatusBadgeClass(status){
+    if(status === '執行中') return 'a-status-doing';
+    if(status === '已完成') return 'a-status-done';
+    return '';
+  }
+
+  function renderStatusChips(){
+    Array.from(statusChipsEl.children).forEach(chip => {
+      chip.classList.toggle('active', chip.dataset.status === modalState.status);
+    });
+  }
+  statusChipsEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('.status-chip');
+    if(!chip) return;
+    modalState.status = chip.dataset.status;
+    renderStatusChips();
+    updateProgressFieldVisibility();
+  });
+
+  function updateProgressFieldVisibility(){
+    progressFieldEl.style.display = (modalState.status === '閱讀中') ? 'block' : 'none';
+  }
+
+  function renderProgressModeButtons(){
+    Array.from(modeButtonsEl.children).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === modalState.progressMode);
+    });
+    progressPercentRow.style.display = (modalState.progressMode === 'page') ? 'none' : 'flex';
+    progressPageRow.style.display = (modalState.progressMode === 'page') ? 'flex' : 'none';
+  }
+  modeButtonsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.mode-btn');
+    if(!btn) return;
+    modalState.progressMode = btn.dataset.mode;
+    renderProgressModeButtons();
+  });
+
+  function statusBadgeClass(status){
+    if(status === '閱讀中') return 'status-reading';
+    if(status === '已讀完') return 'status-done';
+    if(status === '棄讀') return 'status-dropped';
+    return '';
+  }
+
+  function showCompletionToast(){
+    const toastEl = document.getElementById('completeToast');
+    toastEl.classList.add('show');
+    clearTimeout(showCompletionToast._t);
+    showCompletionToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function getExcerptsOf(book){
+    if(book && Array.isArray(book.excerpts) && book.excerpts.length) return normalizeExcerpts(book.excerpts);
+    if(book && book.note) return normalizeExcerpts(null, book.note);
+    return [{ id: generateExcerptId(), text: '' }];
+  }
+
+  function renderRatingStars(container, value, editable){
+    container.innerHTML = '';
+    for(let i = 1; i <= 5; i++){
+      const star = document.createElement('span');
+      star.className = 'star' + (i <= value ? ' filled' : '');
+      star.textContent = i <= value ? '★' : '☆';
+      if(editable){
+        star.addEventListener('click', () => {
+          modalState.rating = (modalState.rating === i) ? 0 : i;
+          renderRatingStars(ratingStarsEl, modalState.rating, true);
+        });
+      }
+      container.appendChild(star);
+    }
+  }
+
+  function renderExcerptList(){
+    excerptListEl.innerHTML = '';
+    modalState.excerpts.forEach((excerpt) => {
+      const item = document.createElement('div');
+      item.className = 'excerpt-item';
+      const textarea = document.createElement('textarea');
+      textarea.placeholder = '留下一段觸動你的摘錄...';
+      textarea.value = excerpt.text;
+      textarea.addEventListener('input', () => {
+        // 依 id 查找並更新，即使清單順序改變也不會寫錯筆
+        const target = modalState.excerpts.find(e => e.id === excerpt.id);
+        if(target) target.text = textarea.value;
+      });
+      item.appendChild(textarea);
+      if(modalState.excerpts.length > 1){
+        const remove = document.createElement('button');
+        remove.className = 'excerpt-remove';
+        remove.textContent = '✕';
+        remove.addEventListener('click', () => {
+          // 依 id 移除，避免多筆同時編輯時因 index 位移而刪錯摘錄
+          modalState.excerpts = modalState.excerpts.filter(e => e.id !== excerpt.id);
+          renderExcerptList();
+        });
+        item.appendChild(remove);
+      }
+      excerptListEl.appendChild(item);
+    });
+  }
+  addExcerptBtn.addEventListener('click', () => {
+    modalState.excerpts.push({ id: generateExcerptId(), text: '' });
+    renderExcerptList();
+  });
+
+  function openAddModal(editIdx, opts){
+    try{
+      opts = opts || {};
+      modalState.activeIndex = (editIdx !== undefined) ? editIdx : books.length;
+      modalState.closeDetailAfterSave = (editIdx !== undefined);
+      const prefill = (editIdx !== undefined) ? books[editIdx] : null;
+      modalState.pendingCoverData = prefill ? prefill.cover : null;
+      modalState.pendingToReadId = (opts.toReadId !== undefined) ? opts.toReadId : null;
+      bookSheetTitle.textContent = prefill ? '編 輯 書 籍' : '新 增 一 本 書';
+      fieldTitle.value = prefill ? prefill.title : (opts.title || '');
+      fieldAuthor.value = prefill ? prefill.author : '';
+      fieldDate.value = prefill ? prefill.date : '';
+      modalState.rating = prefill ? (prefill.rating || 0) : 0;
+      modalState.excerpts = getExcerptsOf(prefill);
+
+      modalState.editingOldStatus = prefill ? (prefill.readingStatus || '尚未開始') : null;
+      modalState.status = prefill ? (prefill.readingStatus || '尚未開始') : (opts.readingStatus || '尚未開始');
+      modalState.progressMode = prefill ? (prefill.progressMode || 'percent') : 'percent';
+      fieldProgressPercent.value = prefill ? (prefill.readingProgress || 0) : 0;
+      fieldPageCurrent.value = (prefill && prefill.pageCurrent) ? prefill.pageCurrent : '';
+      fieldPageTotal.value = (prefill && prefill.pageTotal) ? prefill.pageTotal : '';
+      renderStatusChips();
+      renderProgressModeButtons();
+      updateProgressFieldVisibility();
+
+      const existingNote = prefill ? prefill.actionNote : null;
+      fieldActionInsight.value = existingNote ? (existingNote.insight || '') : '';
+      fieldActionAction.value = existingNote ? (existingNote.action || '') : '';
+      modalState.actionStatus = existingNote ? (existingNote.status || '尚未開始') : '尚未開始';
+      renderActionStatusChips();
+      collapseActionNoteInput(); // 依需求：Action Note 每次開啟都預設收合
+
+      renderRatingStars(ratingStarsEl, modalState.rating, true);
+      renderExcerptList();
+      if(prefill && prefill.cover){
+        uploadPreview.src = prefill.cover;
+        uploadPreview.style.display = 'block';
+        uploadPlaceholder.style.display = 'none';
+      } else {
+        uploadPreview.style.display = 'none';
+        uploadPlaceholder.style.display = 'flex';
+      }
+      openSheet(bookBackdrop, bookSheet);
+    }catch(err){
+      // Error Boundary：modal render 出錯時記錄警告並安全關閉，避免整頁 crash
+      console.warn('[Bookshelf] openAddModal 發生錯誤，已中止開啟表單。', err);
+      closeAddModal();
+    }
+  }
+  function closeAddModal(){
+    closeSheet(bookBackdrop, bookSheet);
+    fileInput.value = '';
+    modalState.pendingToReadId = null;
+    modalState.editingOldStatus = null;
+  }
+  document.getElementById('bookSheetClose').addEventListener('click', closeAddModal);
+  bookBackdrop.addEventListener('click', (e)=>{ if(e.target === bookBackdrop) closeAddModal(); });
+
+  uploadBox.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      modalState.pendingCoverData = ev.target.result;
+      uploadPreview.src = modalState.pendingCoverData;
+      uploadPreview.style.display = 'block';
+      uploadPlaceholder.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function handleSaveBook(){
+    const title = fieldTitle.value.trim();
+    if(!title){
+      fieldTitle.style.borderColor = '#8C6C4C';
+      fieldTitle.focus();
+      setTimeout(()=>{ fieldTitle.style.borderColor=''; }, 900);
+      return;
+    }
+    if(!modalState.pendingCoverData){
+      modalState.pendingCoverData = makePlaceholderCover(title);
+    }
+
+    // ---- Compute reading progress from whichever input mode is active ----
+    let progress = 0, pageCurrent = null, pageTotal = null;
+    if(modalState.status === '閱讀中'){
+      if(modalState.progressMode === 'page'){
+        pageCurrent = Math.max(0, parseInt(fieldPageCurrent.value, 10) || 0);
+        pageTotal = Math.max(0, parseInt(fieldPageTotal.value, 10) || 0);
+        progress = pageTotal > 0 ? Math.min(100, Math.round((pageCurrent / pageTotal) * 100)) : 0;
+      } else {
+        progress = Math.max(0, Math.min(100, parseInt(fieldProgressPercent.value, 10) || 0));
+      }
+    } else if(modalState.status === '已讀完'){
+      progress = 100;
+    }
+
+    const existingBook = books[modalState.activeIndex];
+
+    // ---- Action Note：Insight / Action 都空白時不儲存（视为未使用此功能）----
+    const insightVal = fieldActionInsight.value.trim();
+    const actionVal = fieldActionAction.value.trim();
+    const actionNote = (insightVal || actionVal)
+      ? { insight: insightVal, action: actionVal, status: modalState.actionStatus }
+      : null;
+
+    const bookData = {
+      cover: modalState.pendingCoverData,
+      title: title,
+      author: fieldAuthor.value.trim(),
+      date: fieldDate.value,
+      rating: modalState.rating,
+      excerpts: modalState.excerpts
+        .map(e => ({ id: e.id, text: e.text.trim() }))
+        .filter(e => e.text !== ''),
+      readingStatus: modalState.status,
+      readingProgress: progress,
+      progressMode: modalState.progressMode,
+      pageCurrent: pageCurrent,
+      pageTotal: pageTotal,
+      favorite: existingBook ? !!existingBook.favorite : false,
+      favoriteAddedAt: existingBook ? (existingBook.favoriteAddedAt || null) : null,
+      actionNote: actionNote
+    };
+
+    const justCompleted = (modalState.status === '已讀完' && modalState.editingOldStatus !== '已讀完');
+
+    // Full Re-render 降低（Phase 2 - Item 6）：
+    // 新增書籍、或日期變更（會影響月份分組／分頁結構）才需要整個書架重繪；
+    // 其餘變動（例如僅調整閱讀進度、Action Note、收藏、評分、摘錄）只更新該格子的視覺即可。
+    const isNewBook = !existingBook;
+    const dateChanged = existingBook ? (existingBook.date !== bookData.date) : false;
+    const needsFullRerender = isNewBook || dateChanged;
+
+    books[modalState.activeIndex] = normalizeBook(bookData);
+    saveBooks();
+
+    // If this book was started from the to-read list, remove it there.
+    if(modalState.pendingToReadId !== null){
+      toReadItems = toReadItems.filter(i => i.id !== modalState.pendingToReadId);
+      saveToRead();
+    }
+
+    if(needsFullRerender){
+      renderContent();
+    } else {
+      updateBookSlotVisuals(modalState.activeIndex);
+    }
+    closeAddModal();
+    if(modalState.closeDetailAfterSave) closeDetailPage();
+    if(justCompleted) showCompletionToast();
+  }
+  saveBookBtn.addEventListener('click', handleSaveBook);
+
+  exportExcerptsBtn.addEventListener('click', () => {
+    const cardTitle = fieldTitle.value.trim() || '（未命名）';
+    const cover = modalState.pendingCoverData || makePlaceholderCover(cardTitle);
+    openExportPicker({
+      cover: cover,
+      title: cardTitle,
+      author: fieldAuthor.value.trim(),
+      date: fieldDate.value,
+      rating: modalState.rating,
+      excerpts: modalState.excerpts.map(e => e.text.trim()).filter(e => e !== '')
+    });
+  });
+
+  function makePlaceholderCover(title){
+    const canvas = document.createElement('canvas');
+    canvas.width = 300; canvas.height = 430;
+    const ctx = canvas.getContext('2d');
+    const colors = ['#EDE9DC','#E3E0D0','#DDE0D3','#EAE6D8','#E1E3D5'];
+    const color = colors[Math.abs(hashCode(title)) % colors.length];
+    ctx.fillStyle = color;
+    ctx.fillRect(0,0,300,430);
+    ctx.strokeStyle = 'rgba(46,43,39,0.15)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(14,14,272,402);
+    ctx.fillStyle = 'rgba(46,43,39,0.5)';
+    ctx.font = '500 20px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title.length > 12 ? title.slice(0,12)+'…' : title, 150, 220);
+    return canvas.toDataURL('image/png');
+  }
+  function hashCode(str){
+    let hash = 0;
+    for(let i=0;i<str.length;i++){ hash = ((hash<<5)-hash) + str.charCodeAt(i); hash |= 0; }
+    return hash;
+  }
+
+  /* ---------- Full-page Detail View ---------- */
+  const detailPage = document.getElementById('detailPage');
+  const detailCover = document.getElementById('detailCover');
+  const detailTitle = document.getElementById('detailTitle');
+  const detailAuthor = document.getElementById('detailAuthor');
+  const detailDate = document.getElementById('detailDate');
+  const detailRatingEl = document.getElementById('detailRating');
+  const detailExcerptsEl = document.getElementById('detailExcerpts');
+  const editBookBtn = document.getElementById('editBookBtn');
+  const deleteBookBtn = document.getElementById('deleteBookBtn');
+  const detailExportBtn = document.getElementById('detailExportBtn');
+  const detailFavoriteBtn = document.getElementById('detailFavoriteBtn');
+
+  function syncFavoriteButton(b){
+    const isFav = !!(b && b.favorite);
+    detailFavoriteBtn.textContent = isFav ? '♥' : '♡';
+    detailFavoriteBtn.classList.toggle('active', isFav);
+  }
+
+  function handleToggleFavorite(){
+    const b = books[modalState.activeIndex];
+    if(!b) return;
+    b.favorite = !b.favorite;
+    b.favoriteAddedAt = b.favorite ? Date.now() : null;
+    saveBooks();
+    syncFavoriteButton(b);
+    // Partial update：收藏狀態不影響主書櫃的月份分組／分頁結構，只需更新該格子的 badge
+    updateBookSlotVisuals(modalState.activeIndex);
+    // MY LOVE 頁面的成員／排序會因收藏而改變，因此該頁若「正在開啟」才整頁重繪（範圍已限縮，不影響主書櫃）
+    if(favoritePage.classList.contains('open')) renderFavoriteContent();
+  }
+  detailFavoriteBtn.addEventListener('click', handleToggleFavorite);
+
+  function openDetailPage(idx){
+    try{
+      modalState.activeIndex = idx;
+      const b = books[idx];
+      if(!b){
+        console.warn('[Bookshelf] openDetailPage: 找不到對應書籍資料，index =', idx);
+        return;
+      }
+      detailCover.src = b.cover;
+      detailTitle.textContent = b.title;
+      detailAuthor.textContent = b.author || '作者未填寫';
+      detailDate.textContent = b.date || '';
+
+      const statusRow = document.getElementById('detailStatusRow');
+      statusRow.innerHTML = '';
+      const status = b.readingStatus || '尚未開始';
+      const badge = document.createElement('span');
+      badge.className = 'detail-status-badge ' + statusBadgeClass(status);
+      badge.textContent = status;
+      statusRow.appendChild(badge);
+      if(status === '閱讀中'){
+        const track = document.createElement('div');
+        track.className = 'detail-progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'detail-progress-fill';
+        fill.style.width = (b.readingProgress || 0) + '%';
+        track.appendChild(fill);
+        statusRow.appendChild(track);
+        const pctLabel = document.createElement('span');
+        pctLabel.className = 'detail-progress-pct';
+        pctLabel.textContent = (b.readingProgress || 0) + '%' +
+          ((b.progressMode === 'page' && b.pageTotal) ? '　·　' + b.pageCurrent + ' / ' + b.pageTotal + ' 頁' : '');
+        statusRow.appendChild(pctLabel);
+      }
+
+      renderRatingStars(detailRatingEl, b.rating || 0, false);
+      const excerpts = getExcerptsOf(b).filter(e => e.text.trim() !== '');
+      detailExcerptsEl.innerHTML = '';
+      if(excerpts.length === 0){
+        const block = document.createElement('div');
+        block.className = 'detail-excerpt-block';
+        block.textContent = '（尚未留下摘錄）';
+        detailExcerptsEl.appendChild(block);
+      } else {
+        excerpts.forEach(excerpt => {
+          const block = document.createElement('div');
+          block.className = 'detail-excerpt-block';
+          block.dataset.excerptId = excerpt.id;
+          block.textContent = excerpt.text;
+          detailExcerptsEl.appendChild(block);
+        });
+      }
+
+      renderActionNoteSection(b);
+
+      detailPage.classList.add('open');
+      refreshBodyScrollLock();
+      syncFavoriteButton(b);
+    }catch(err){
+      // Error Boundary：detail render 出錯時記錄警告並安全關閉，避免整頁 crash
+      console.warn('[Bookshelf] openDetailPage 發生錯誤，已中止開啟詳情頁。', err);
+      closeDetailPage();
+    }
+  }
+  function closeDetailPage(){
+    detailPage.classList.remove('open');
+    refreshBodyScrollLock();
+  }
+  document.getElementById('detailBackBtn').addEventListener('click', closeDetailPage);
+
+  /* ---------- Action Note (detail-page display) ---------- */
+  const actionNoteSection = document.getElementById('actionNoteSection');
+  const actionNoteViewHeader = document.getElementById('actionNoteViewHeader');
+  const actionNoteViewChevron = document.getElementById('actionNoteViewChevron');
+  const actionNoteViewBody = document.getElementById('actionNoteViewBody');
+
+  function renderActionNoteSection(b){
+    try{
+      const an = b.actionNote;
+      // 需求：若沒有內容（insight 與 action 皆空），整個 Action Note 區塊不顯示
+      if(!an || (!an.insight && !an.action)){
+        actionNoteSection.style.display = 'none';
+        return;
+      }
+      actionNoteSection.style.display = 'block';
+      // 每次開啟詳情頁，Action Note 預設收合
+      actionNoteViewBody.style.display = 'none';
+      actionNoteViewChevron.classList.remove('open');
+
+      actionNoteViewBody.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'action-note-card';
+
+      if(an.insight){
+        const row = document.createElement('div');
+        row.className = 'action-note-row';
+        row.innerHTML = '<span class="action-note-label">Insight</span>';
+        const p = document.createElement('p');
+        p.className = 'action-note-text';
+        p.textContent = an.insight;
+        row.appendChild(p);
+        card.appendChild(row);
+      }
+      if(an.action){
+        const row = document.createElement('div');
+        row.className = 'action-note-row';
+        row.innerHTML = '<span class="action-note-label">Action</span>';
+        const p = document.createElement('p');
+        p.className = 'action-note-text';
+        p.textContent = an.action;
+        row.appendChild(p);
+        card.appendChild(row);
+      }
+      const statusRow = document.createElement('div');
+      statusRow.className = 'action-note-status-row';
+      const badge = document.createElement('span');
+      badge.className = 'action-status-badge ' + actionStatusBadgeClass(an.status);
+      badge.textContent = an.status || '尚未開始';
+      statusRow.appendChild(badge);
+      card.appendChild(statusRow);
+
+      actionNoteViewBody.appendChild(card);
+    }catch(err){
+      // Error Boundary：Action Note render 失敗時，安全隱藏整個區塊，不影響 detail page 其餘內容
+      console.warn('[Bookshelf] renderActionNoteSection 發生錯誤，已隱藏 Action Note 區塊。', err);
+      actionNoteSection.style.display = 'none';
+    }
+  }
+
+  actionNoteViewHeader.addEventListener('click', () => {
+    const isOpen = actionNoteViewBody.style.display !== 'none';
+    actionNoteViewBody.style.display = isOpen ? 'none' : 'block';
+    actionNoteViewChevron.classList.toggle('open', !isOpen);
+  });
+
+  editBookBtn.addEventListener('click', () => {
+    openAddModal(modalState.activeIndex);
+  });
+
+  /**
+   * showConfirmDialog(message, onConfirm)
+   * ----------------------------------------------------------------
+   * Priority 1 - Root Cause Fix
+   * 原本刪除書籍是用瀏覽器原生 window.confirm()。這類阻斷式對話框
+   * 在 sandboxed iframe（例如常見的 artifact/webview 預覽環境，未開
+   * allow-modals 權限）中會被瀏覽器直接靜默阻擋：呼叫會立即回傳
+   * false，不會跳出任何視窗，也不會拋出錯誤。這代表
+   * if(confirm(...)) 這個判斷式恆為 false，刪除邏輯永遠不會執行——
+   * 表面症狀是「按下刪除沒有作用」，但跟 modalState.activeIndex、
+   * renderSlot 的 index 傳遞、openDetailPage 的同步完全無關（這條
+   * 資料流經追蹤全部正確）。
+   * 修法：改用站內自製、不依賴瀏覽器原生對話框的確認 UI。
+   */
+  const confirmBackdrop = document.getElementById('confirmBackdrop');
+  const confirmMessage = document.getElementById('confirmMessage');
+  const confirmOkBtn = document.getElementById('confirmOkBtn');
+  const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+  let confirmDialogCallback = null;
+
+  function showConfirmDialog(message, onConfirm){
+    confirmMessage.textContent = message;
+    confirmDialogCallback = onConfirm;
+    confirmBackdrop.classList.add('open');
+  }
+  function hideConfirmDialog(){
+    confirmBackdrop.classList.remove('open');
+    confirmDialogCallback = null;
+  }
+  confirmOkBtn.addEventListener('click', () => {
+    const cb = confirmDialogCallback;
+    hideConfirmDialog();
+    if(cb) cb();
+  });
+  confirmCancelBtn.addEventListener('click', hideConfirmDialog);
+  confirmBackdrop.addEventListener('click', (e) => { if(e.target === confirmBackdrop) hideConfirmDialog(); });
+
+  function handleDeleteBook(){
+    showConfirmDialog('確定要刪除這本書的紀錄嗎？此動作無法復原。', () => {
+      books.splice(modalState.activeIndex, 1);
+      saveBooks();
+      renderContent();
+      closeDetailPage();
+    });
+  }
+  deleteBookBtn.addEventListener('click', handleDeleteBook);
+
+  detailExportBtn.addEventListener('click', () => {
+    const b = books[modalState.activeIndex];
+    if(!b) return;
+    openExportPicker({
+      cover: b.cover,
+      title: b.title,
+      author: b.author,
+      date: b.date,
+      rating: b.rating || 0,
+      excerpts: getExcerptsOf(b).map(e => e.text.trim()).filter(e => e !== '')
+    });
+  });
+
+  /* ---------- Export excerpt picker ---------- */
+  const exportPickerPage = document.getElementById('exportPickerPage');
+  const pickerList = document.getElementById('pickerList');
+
+  function openExportPicker(bookLike){
+    pickerContext = bookLike;
+    pickerSelected = new Set(bookLike.excerpts.map((_, i) => i)); // all selected by default
+    renderPickerList();
+    exportPickerPage.style.display = 'flex';
+  }
+  function closeExportPicker(){
+    exportPickerPage.style.display = 'none';
+  }
+  document.getElementById('pickerCloseBtn').addEventListener('click', closeExportPicker);
+
+  function renderPickerList(){
+    pickerList.innerHTML = '';
+    if(pickerContext.excerpts.length === 0){
+      const hint = document.createElement('p');
+      hint.className = 'picker-hint';
+      hint.textContent = '這本書還沒有摘錄，仍可產生只有封面與書籍資訊的圖卡。';
+      pickerList.appendChild(hint);
+      return;
+    }
+    pickerContext.excerpts.forEach((text, i) => {
+      const row = document.createElement('div');
+      row.className = 'picker-item';
+
+      const check = document.createElement('div');
+      check.className = 'picker-check' + (pickerSelected.has(i) ? ' checked' : '');
+      check.textContent = pickerSelected.has(i) ? '✓' : '';
+      check.addEventListener('click', () => {
+        if(pickerSelected.has(i)) pickerSelected.delete(i); else pickerSelected.add(i);
+        renderPickerList();
+      });
+
+      const text_ = document.createElement('div');
+      text_.className = 'picker-text';
+      text_.textContent = text;
+
+      row.appendChild(check);
+      row.appendChild(text_);
+      pickerList.appendChild(row);
+    });
+  }
+
+  document.getElementById('pickerGenerateBtn').addEventListener('click', () => {
+    const chosen = pickerContext.excerpts.filter((_, i) => pickerSelected.has(i));
+    generateStoryCard({ ...pickerContext, excerpts: chosen });
+  });
+
+  /* ---------- Export image generation ---------- */
+  function wrapLines(ctx, text, maxWidth){
+    const lines = [];
+    const paragraphs = text.split('\n');
+    paragraphs.forEach(p => {
+      if(p === ''){ lines.push(''); return; }
+      let line = '';
+      for(const ch of p){
+        const test = line + ch;
+        if(ctx.measureText(test).width > maxWidth && line !== ''){
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      lines.push(line);
+    });
+    return lines;
+  }
+
+  function loadImage(src){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function drawRoundedImage(ctx, img, x, y, w, h, radius){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+    ctx.clip();
+    // cover-fit the image into the rect
+    const imgRatio = img.width / img.height;
+    const boxRatio = w / h;
+    let drawW, drawH, drawX, drawY;
+    if(imgRatio > boxRatio){
+      drawH = h; drawW = h * imgRatio;
+      drawX = x - (drawW - w) / 2; drawY = y;
+    } else {
+      drawW = w; drawH = w / imgRatio;
+      drawX = x; drawY = y - (drawH - h) / 2;
+    }
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    ctx.restore();
+  }
+
+  async function generateStoryCard(bookLike){
+    const WIDTH = 1080, HEIGHT = 1920, PAD = 72;
+    const contentWidth = WIDTH - PAD * 2;
+
+    const coverImg = await loadImage(bookLike.cover);
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+
+    let excerptFont = 38, excerptLineHeight = 64, excerptGap = 34;
+    mctx.font = '400 ' + excerptFont + 'px "Noto Serif TC", serif';
+    let excerptGroups = bookLike.excerpts.map(t => wrapLines(mctx, t, contentWidth));
+    let excerptsHeight = excerptGroups.reduce((sum, lines) => sum + lines.length * excerptLineHeight + excerptGap, 0);
+
+    mctx.font = '600 58px "Noto Serif TC", serif';
+    const titleLines = wrapLines(mctx, bookLike.title, contentWidth);
+    const titleHeight = titleLines.length * 70;
+    const metaText = [bookLike.author, bookLike.date].filter(Boolean).join('　·　');
+    const metaHeight = metaText ? 48 : 0;
+    const starsHeight = 78;
+
+    const topMargin = 84;
+    const coverGap = 46;
+    const preExcerptGap = 34;
+    const bottomWatermark = 120;
+
+    let coverH = 460;
+    let fixedUsed = topMargin + coverH + coverGap + titleHeight + metaHeight + starsHeight + preExcerptGap + bottomWatermark;
+    let availableForExcerpts = HEIGHT - fixedUsed;
+
+    if(excerptsHeight > availableForExcerpts && excerptsHeight > 0){
+      // first, shrink the cover to make more room
+      const shrink = Math.min(160, coverH - 260);
+      if(shrink > 0){
+        coverH -= shrink;
+        fixedUsed -= shrink;
+        availableForExcerpts = HEIGHT - fixedUsed;
+      }
+    }
+    if(excerptsHeight > availableForExcerpts && excerptsHeight > 0){
+      const scale = Math.max(0.6, availableForExcerpts / excerptsHeight);
+      excerptFont = Math.max(22, Math.round(excerptFont * scale));
+      excerptLineHeight = Math.round(excerptFont * 1.7);
+      excerptGap = Math.round(excerptGap * scale);
+      mctx.font = '400 ' + excerptFont + 'px "Noto Serif TC", serif';
+      excerptGroups = bookLike.excerpts.map(t => wrapLines(mctx, t, contentWidth));
+    }
+
+    const coverW = coverH * (3/4.3);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH; canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0,0,0,HEIGHT);
+    grad.addColorStop(0, '#FDF9F0');
+    grad.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,WIDTH,HEIGHT);
+
+    let y = topMargin;
+    const coverX = (WIDTH - coverW) / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(46,43,39,0.28)';
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 18;
+    drawRoundedImage(ctx, coverImg, coverX, y, coverW, coverH, 14);
+    ctx.restore();
+    y += coverH + coverGap;
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2E2B27';
+    ctx.font = '600 58px "Noto Serif TC", serif';
+    titleLines.forEach(line => { ctx.fillText(line, WIDTH/2, y + 48); y += 70; });
+
+    if(metaText){
+      ctx.fillStyle = '#9A9184';
+      ctx.font = '400 30px "Noto Sans TC", sans-serif';
+      ctx.fillText(metaText, WIDTH/2, y + 28);
+      y += metaHeight;
+    }
+
+    ctx.font = '38px sans-serif';
+    const rating = bookLike.rating || 0;
+    const starsStr = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+    ctx.fillStyle = '#57654C';
+    ctx.fillText(starsStr, WIDTH/2, y + 48);
+    y += starsHeight;
+
+    ctx.strokeStyle = '#E7E0D2';
+    ctx.beginPath(); ctx.moveTo(WIDTH/2 - 60, y); ctx.lineTo(WIDTH/2 + 60, y); ctx.stroke();
+    y += preExcerptGap;
+
+    ctx.textAlign = 'left';
+    excerptGroups.forEach(lines => {
+      ctx.fillStyle = '#3A362F';
+      ctx.font = '400 ' + excerptFont + 'px "Noto Serif TC", serif';
+      lines.forEach(line => { ctx.fillText(line, PAD, y + excerptFont); y += excerptLineHeight; });
+      y += excerptGap;
+    });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9A9184';
+    ctx.font = 'italic 34px "Cormorant Garamond", serif';
+    ctx.fillText('Burger', WIDTH/2, HEIGHT - 64);
+
+    const dataURL = canvas.toDataURL('image/png');
+    closeExportPicker();
+    showExportPreview(dataURL);
+  }
+
+  const exportPreviewPage = document.getElementById('exportPreviewPage');
+  const exportPreviewImg = document.getElementById('exportPreviewImg');
+  function showExportPreview(dataURL){
+    exportPreviewImg.src = dataURL;
+    exportPreviewPage.style.display = 'flex';
+  }
+  document.getElementById('exportPreviewCloseBtn').addEventListener('click', () => {
+    exportPreviewPage.style.display = 'none';
+  });
+
+  /* ---------- To-Read Modal ---------- */
+  const toReadBackdrop = document.getElementById('toReadBackdrop');
+  const toReadSheet = document.getElementById('toReadSheet');
+  const toReadInput = document.getElementById('toReadInput');
+  const toReadAddBtn = document.getElementById('toReadAddBtn');
+  const toReadListEl = document.getElementById('toReadList');
+  const toReadEmptyHint = document.getElementById('toReadEmptyHint');
+
+  document.getElementById('openToReadBtn').addEventListener('click', () => {
+    renderToReadList();
+    openSheet(toReadBackdrop, toReadSheet);
+  });
+  document.getElementById('toReadSheetClose').addEventListener('click', () => closeSheet(toReadBackdrop, toReadSheet));
+  toReadBackdrop.addEventListener('click', (e)=>{ if(e.target === toReadBackdrop) closeSheet(toReadBackdrop, toReadSheet); });
+
+  function addToReadItem(){
+    const text = toReadInput.value.trim();
+    if(!text) return;
+    toReadItems.unshift({ id: Date.now(), text: text, done: false });
+    saveToRead();
+    toReadInput.value = '';
+    renderToReadList();
+  }
+  toReadAddBtn.addEventListener('click', addToReadItem);
+  toReadInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addToReadItem(); });
+
+  function renderToReadList(){
+    toReadListEl.innerHTML = '';
+    toReadEmptyHint.style.display = toReadItems.length === 0 ? 'block' : 'none';
+    toReadItems.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'toread-item';
+
+      const check = document.createElement('div');
+      check.className = 'toread-check' + (item.done ? ' done' : '');
+      check.textContent = item.done ? '✓' : '';
+      check.addEventListener('click', () => {
+        item.done = !item.done;
+        saveToRead();
+        renderToReadList();
+      });
+
+      const text = document.createElement('div');
+      text.className = 'toread-text' + (item.done ? ' done' : '');
+      text.textContent = item.text;
+
+      const start = document.createElement('button');
+      start.className = 'toread-start';
+      start.textContent = '開始閱讀';
+      start.addEventListener('click', () => {
+        closeSheet(toReadBackdrop, toReadSheet);
+        openAddModal(undefined, { title: item.text, readingStatus: '閱讀中', toReadId: item.id });
+      });
+
+      const del = document.createElement('button');
+      del.className = 'toread-del';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        toReadItems = toReadItems.filter(i => i.id !== item.id);
+        saveToRead();
+        renderToReadList();
+      });
+
+      li.appendChild(check);
+      li.appendChild(text);
+      li.appendChild(start);
+      li.appendChild(del);
+      toReadListEl.appendChild(li);
+    });
+  }
+
+  /* ---------- Sheet open/close helpers ---------- */
+  function openSheet(backdrop, sheet){
+    backdrop.classList.add('open');
+    requestAnimationFrame(() => sheet.classList.add('open'));
+    refreshBodyScrollLock();
+  }
+  function closeSheet(backdrop, sheet){
+    sheet.classList.remove('open');
+    backdrop.classList.remove('open');
+    refreshBodyScrollLock();
+  }
+
+  /* ---------- Init ---------- */
+  renderContent();
+})();
+</script>
+</body>
+</html>
